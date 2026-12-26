@@ -1,0 +1,186 @@
+{
+  "name": "CM Radar local scan",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run scan",
+      "id": "radar-0",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Start scan",
+      "id": "radar-1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/sync",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Radar",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Wait five seconds",
+      "id": "radar-2",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "name": "Read state",
+      "id": "radar-3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "http://127.0.0.1:8787/api/state",
+        "options": {}
+      }
+    },
+    {
+      "name": "Still scanning",
+      "id": "radar-4",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "poll",
+              "leftValue": "={{ $json.busy && $runIndex < 11 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Summarize locally",
+      "id": "radar-5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const s=$input.first().json;\nif(s.busy) throw new Error('Scan still in progress after one minute');\nconst active=s.items.filter(r=>r.verified && !r.expired && r.score>0);\nreturn [{json:{total:s.items.length,verifiedActive:active.length,failed:s.sources.filter(x=>x.error).map(x=>x.name),priority:active.slice(0,5).map(({id,title,score,due})=>({id,title,score,due}))}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Run scan": {
+      "main": [
+        [
+          {
+            "node": "Start scan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start scan": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Read state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read state": {
+      "main": [
+        [
+          {
+            "node": "Still scanning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still scanning": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize locally",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

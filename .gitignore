@@ -1,0 +1,25 @@
+data/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+*.sqlite*
+*.log
+
+dist/
+node_modules/
+*.pem
+*.key
+*.db*
+*.zip
+.env*
+!.env.example
+.vscode/
+.idea/
+# Local maintainer materials
+EXA-GRANT-APPLICATION.md
+PHASE-*-REPORT.md
+PUBLICATION-CHECKLIST.md
+HANDOVER.md

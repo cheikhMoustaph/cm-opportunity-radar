@@ -1,0 +1,23 @@
+[Unit]
+Description=CM Opportunity Radar
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=cm-radar
+WorkingDirectory=/opt/cm-radar
+EnvironmentFile=-/etc/cm-radar.env
+Environment=RADAR_DB=/var/lib/cm-radar/opportunities.sqlite
+Environment=RADAR_BIND=127.0.0.1
+ExecStart=/usr/bin/python3 -B -m radar
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
